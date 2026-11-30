@@ -8,6 +8,7 @@ import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
 import { SaltedFishPet } from './SaltedFishPet.tsx'
 import { WallpaperPicker } from './WallpaperPicker.tsx'
 import { getWallpaperUrl, subscribeWallpaperChange } from './bg-images.ts'
+import { detectRuntime } from './platform.ts'
 import { isPetHidden, subscribePetHidden } from './visibility.ts'
 
 export const name = '@tangyuewei/dsh-client-ui-pet'
@@ -121,10 +122,23 @@ body.dsh-bg-glow[data-ds-dark-theme] [class$="centerCol"]::before {
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
 }
+
+/* DSH Desktop: the wallpaper belongs to the Electron content viewport, not to
+   the native caption strip. Fixed attachment keeps it stable during scroll. */
+body.dsh-ui-pet-desktop.dsh-bg-glow {
+  background-attachment: fixed;
+}
 `
     document.head.appendChild(glowStyle)
 
     const b = document.body
+    const runtime = detectRuntime()
+    if (runtime.desktop) {
+      // Body marker is the single source of truth for desktop-only CSS in
+      // React components; the preload markers themselves are Host-owned.
+      b.classList.add('dsh-ui-pet-desktop')
+      b.dataset.dshUiPetPlatform = runtime.os
+    }
 
     // Initialize: check shared visibility store
     if (!isPetHidden()) {
@@ -168,7 +182,8 @@ body.dsh-bg-glow[data-ds-dark-theme] [class$="centerCol"]::before {
       themeObserver.disconnect()
       unsubscribeWallpaper()
       window.removeEventListener('mousemove', onMove)
-      b.classList.remove('dsh-bg-glow')
+      b.classList.remove('dsh-bg-glow', 'dsh-ui-pet-desktop')
+      delete b.dataset.dshUiPetPlatform
       b.style.removeProperty('--bg-mx')
       b.style.removeProperty('--bg-my')
       removeWallpaper(b)

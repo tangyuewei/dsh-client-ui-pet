@@ -1,12 +1,12 @@
 # @tangyuewei/dsh-client-ui-pet
 
-> **咸鱼宠物（Salted Fish Pet）** —— 为 DeepSeek Harness Web UI 打造的桌面宠物插件。一只悬浮在右下角的咸鱼吉祥物，叠加全视口工程师主题壁纸。纯前端展示插件，无服务端行为。
+> **咸鱼宠物（Salted Fish Pet）** —— 为 DeepSeek Harness Web UI 与 DSH Desktop 桌面端打造的桌面宠物插件。一只悬浮在右下角的咸鱼吉祥物，叠加全视口工程师主题壁纸。纯前端展示插件，无服务端行为。
 
 [English](./README_EN.md)
 
 ## 简介
 
-`ui-pet` 是一个基于 [Cordis](https://cordis.js.org/) 的客户端 UI 插件（`platform: 'web'`）。它向 DeepSeek Harness（DSH）Web Shell 的 `shell.overlay` 槽位注入两部分内容：
+`ui-pet` 是一个基于 [Cordis](https://cordis.js.org/) 的客户端 UI 插件（`platform: 'web'`）。DSH Desktop / DSH NEXT 桌面端同样运行这条 Web client 链路，因此无需第二套平台入口。插件向 DeepSeek Harness（DSH）Web Shell 的 `shell.overlay` 槽位注入两部分内容：
 
 1. **咸鱼宠物**：一只可拖拽、可喂食、会随机吐槽的咸鱼吉祥物；
 2. **工程师壁纸**：全视口壁纸（不区分深浅色，丢入 `wallpapers/` 即可入候选），透过透明主题背景显示。
@@ -52,7 +52,7 @@
 
 | 层级 | 说明 |
 |------|------|
-| **包类型** | 纯客户端 UI 插件（`platform: 'web'`） |
+| **包类型** | 纯客户端 UI 插件（`platform: 'web'`；Web 与 DSH Desktop 共用） |
 | **宿主端行为** | 无（`src/index.ts` 仅导出空 `apply()` 以满足 Cordis Loader） |
 | **浏览器端入口** | `exports["./client"]` → `src/client/index.ts` |
 | **槽位注册** | `shell.overlay`，条目 `id: 'uiPet'`（宠物组件） |
@@ -70,6 +70,7 @@ src/
 │   ├── SaltedFishPet.tsx    # 咸鱼宠物 React 组件
 │   ├── WallpaperPicker.tsx  # 右下角 🎨 浮动按钮 + 缩略图选择面板
 │   ├── visibility.ts        # 宠物/背景共享显隐状态
+│   ├── platform.ts          # Web / DSH Desktop 运行时探测（preload 标记）
 │   ├── bg-images.ts         # 壁纸 API：WALLPAPERS + localStorage 持久化 + 事件总线
 │   ├── bg-image.ts          # 旧版单壁纸常量（BG_IMAGE，遗留）
 │   ├── Background.tsx       # 工程师壁纸组件（EngineerBackground，遗留）
@@ -178,6 +179,33 @@ bash uninstall.sh
 - **指定 DSH_HOME**：与 `install.sh` 一致，可用 `DSH_HOME=/path/to/dsh bash uninstall.sh` 覆盖路径；
 - **注意**：插件源码目录本身不会被删除，仅从 `web-app` 注销；需要时可重新运行 `bash install.sh` 恢复。
 
+### 方式 C：DSH Desktop / DSH NEXT 桌面端（Electron）
+
+桌面端使用独立的 profile（默认 `~/.dsh/profiles/desktop`），**不会**自动继承 `web` profile 里的插件。插件本身仍声明 `platform: 'web'`，因为桌面端加载的就是同一条 Web client 链路；安装目标是 `desktop` profile 而非新增桌面专用入口。
+
+1. **完全退出桌面端**（插件变更需重启才生效）；
+2. 从托盘打开 **DSH Terminal**，或在系统终端使用桌面端内置的 `dsh`，执行：
+
+```bash
+dsh plugin --profile desktop add @tangyuewei/dsh-client-ui-pet
+```
+
+3. 重新启动 DSH Desktop / DSH NEXT。
+
+验证方式：右下角出现咸鱼与 🎨 壁纸按钮；Settings → Plugins 中可见 `@tangyuewei/dsh-client-ui-pet` 已启用。
+
+卸载：
+
+```bash
+dsh plugin --profile desktop remove @tangyuewei/dsh-client-ui-pet
+```
+
+桌面端适配说明：
+
+- macOS 通过 `html[data-platform='darwin']`、Windows 通过 `html[data-windows-titlebar]` 识别桌面运行时；召唤按钮使用官方浮层安全区变量 `--dsh-frame-overlay-top`，避免压住原生拖拽条或标题栏控制区；
+- 壁纸固定到 Electron 内容视口（`background-attachment: fixed`），不影响原生 caption；
+- 宠物位置、壁纸选择、显隐状态沿用 `localStorage`，桌面 profile 与 web profile 各自独立。
+
 ## 自定义配置
 
 | 文件 | 可修改内容 |
@@ -232,7 +260,7 @@ const META = {
 
 ## 兼容性说明
 
-- **仅 Web 平台**：`package.json` 声明 `dsh.client.platform: 'web'`，无 Node / CLI / ACP 入口。
+- **Web 与 Desktop 共用**：`package.json` 声明 `dsh.client.platform: 'web'`；DSH Desktop 加载同一 Web client，无需 Node / CLI / ACP 入口。桌面端通过 preload 标记识别运行时并调整标题栏安全区。
 - **零依赖服务**：不消费任何 Cordis 服务（仅依赖 `slots` 槽位注入），纯 React 组件 + 模块级 store。
 - **样式隔离**：CSS Modules（`SaltedFishPet.module.css`、`Background.module.css`），无全局污染。
 - **主题联动**：依赖 DSH Web Shell 的 `body[data-ds-dark-theme]` 属性切换。
@@ -245,6 +273,7 @@ const META = {
 - **召唤按钮定位依赖 DOM 查找**：通过查找「Session log」按钮定位，若 Shell 结构变更可能失效。
 - **无障碍支持有限**：宠物交互区标注 `role="button"` 与 `tabIndex`，但缺少完整 ARIA 属性与键盘操作。
 - **光晕为遗留实现**：鼠标跟随光晕样式定义在未挂载的 `Background.tsx`（`EngineerBackground`），当前壁纸路径不渲染光晕。
+- **桌面端高级外壳**：兼容模式与增强模式仍通过 `shell.overlay` 挂载宠物；若第三方桌面外壳完全替换官方列容器，毛玻璃列效果可能不生效，但宠物、壁纸与召唤按钮不受影响。
 
 ## 许可证
 

@@ -28,6 +28,21 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+/* DSH Desktop: use the frame's overlay safe-area token so the button never
+   sits under the macOS drag row or the Windows native caption strip. Web
+   keeps the original 12px because the token is absent there. */
+:global(html[data-platform='darwin']) .recallInline,
+:global(html[data-windows-titlebar]) .recallInline,
+:global(body.dsh-ui-pet-desktop) .recallInline {
+  top: var(--dsh-frame-overlay-top, 12px);
+}
+
+/* Windows caption controls own the top-right corner; shift the recall button
+   left of them instead of overlapping minimize/maximize/close. */
+:global(html[data-windows-titlebar]) .recallInline {
+  right: max(10%, 168px);
+}
+
 .pet {
   position: fixed;
   right: 20px;

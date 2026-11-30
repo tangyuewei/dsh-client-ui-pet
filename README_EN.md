@@ -1,12 +1,12 @@
 # @tangyuewei/dsh-client-ui-pet
 
-> **Salted Fish Pet** — A desktop mascot plugin for the DeepSeek Harness Web UI. A floating salted fish mascot anchored at the bottom-right corner, layered over a full-viewport engineer-themed wallpaper. Purely front-end presentation; no server-side behavior.
+> **Salted Fish Pet** — A desktop mascot plugin for the DeepSeek Harness Web UI and DSH Desktop. A floating salted fish mascot anchored at the bottom-right corner, layered over a full-viewport engineer-themed wallpaper. Purely front-end presentation; no server-side behavior.
 
 [中文](./README.md)
 
 ## Introduction
 
-`ui-pet` is a Cordis-based client UI plugin (`platform: 'web'`). It injects two parts into the `shell.overlay` slot of the DeepSeek Harness (DSH) Web Shell:
+`ui-pet` is a Cordis-based client UI plugin (`platform: 'web'`). DSH Desktop / DSH NEXT runs the same Web client chain, so no second platform entry is needed. It injects two parts into the `shell.overlay` slot of the DeepSeek Harness (DSH) Web Shell:
 
 1. **Salted Fish Pet**: a draggable, feedable salted fish mascot that occasionally complains at random;
 2. **Engineer Wallpaper**: full-viewport wallpaper (theme-agnostic — drop images into `wallpapers/` to add candidates), shown through the transparent theme background.
@@ -52,7 +52,7 @@ Both parts are linked via module-level shared state (`visibility.ts`): clicking 
 
 | Layer | Description |
 |-------|-------------|
-| **Package type** | Pure client UI plugin (`platform: 'web'`) |
+| **Package type** | Pure client UI plugin (`platform: 'web'`; shared by Web and DSH Desktop) |
 | **Host-side behavior** | None (`src/index.ts` exports only an empty `apply()` to satisfy the Cordis Loader) |
 | **Browser entry** | `exports["./client"]` → `src/client/index.ts` |
 | **Slot registration** | `shell.overlay`, entry `id: 'uiPet'` (pet component) |
@@ -178,6 +178,29 @@ Script features:
 - **Specify DSH_HOME**: consistent with `install.sh`, override with `DSH_HOME=/path/to/dsh bash uninstall.sh`;
 - **Note**: the plugin source directory itself is never deleted — only unregistered from `web-app`; re-run `bash install.sh` to restore when needed.
 
+### Method C: DSH Desktop / DSH NEXT (Electron)
+
+DSH Desktop uses a separate profile (`~/.dsh/profiles/desktop` by default) and does **not** inherit plugins from the `web` profile. The plugin still declares `platform: 'web'` because Desktop loads the same Web client; the install target is the `desktop` profile.
+
+1. **Quit the desktop app completely** (plugin changes require a restart);
+2. Open **DSH Terminal** from the tray, or use the Desktop-bundled `dsh` in a system shell:
+
+```bash
+dsh plugin --profile desktop add @tangyuewei/dsh-client-ui-pet
+```
+
+3. Restart DSH Desktop / DSH NEXT.
+
+Verify: the salted fish and 🎨 button appear at the bottom-right, and Settings → Plugins shows `@tangyuewei/dsh-client-ui-pet` as enabled.
+
+Uninstall:
+
+```bash
+dsh plugin --profile desktop remove @tangyuewei/dsh-client-ui-pet
+```
+
+Desktop notes: macOS is detected via `html[data-platform='darwin']`, Windows via `html[data-windows-titlebar]`. The summon button uses the frame's `--dsh-frame-overlay-top` safe-area token so it never overlaps the native drag row or caption controls. Wallpaper is fixed to the Electron content viewport; pet position, wallpaper choice and visibility persist per-profile in `localStorage`.
+
 ## Customization
 
 | File | What you can change |
@@ -232,7 +255,7 @@ const META = {
 
 ## Compatibility
 
-- **Web only**: `package.json` declares `dsh.client.platform: 'web'`; no Node / CLI / ACP entry.
+- **Web and Desktop**: `package.json` declares `dsh.client.platform: 'web'`; DSH Desktop loads the same Web client, so no Node / CLI / ACP entry is needed. Desktop preload markers are used only for titlebar safe-area adjustments.
 - **Zero service dependencies**: consumes no Cordis services (only the `slots` slot injection); pure React components + module-level store.
 - **Style isolation**: CSS Modules (`SaltedFishPet.module.css`, `Background.module.css`), no global pollution.
 - **Theme integration**: relies on DSH Web Shell's `body[data-ds-dark-theme]` attribute for switching.
