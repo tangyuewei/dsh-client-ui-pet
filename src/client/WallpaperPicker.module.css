@@ -19,6 +19,9 @@
   z-index: 9999;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 80px; /* keep the recall toggle and this button the same width */
   gap: 6px;
   height: 36px;
   padding: 0 14px 0 10px;
@@ -51,7 +54,7 @@
 .panel {
   position: fixed;
   right: 20px;
-  bottom: 228px; /* clear the recall toggle (bottom 184 + 36 height + 8 gap) */
+  bottom: 184px; /* above the two control buttons (top = 140 + 36 = 176) */
   z-index: 9999;
   width: 296px;
   padding: 14px;
