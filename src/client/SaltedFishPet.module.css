@@ -1,46 +1,37 @@
 .recallInline {
+  position: fixed;
+  right: 20px;
+  bottom: 184px; /* trigger top = 140 + 36 = 176; 8px gap */
+  z-index: 10000; /* above trigger/panel (9999) and pet (9999) */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 111px;
-  height: 32px;
-  padding: 6px 12px;
-  gap: 4px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 18px;
-  color: var(--dsw-alias-label-primary);
-  background: transparent;
-  font-family: var(--dsw-font-family);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #15171b;
+  font: 500 13px/1 var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", sans-serif);
   cursor: pointer;
-  z-index: 10000;
-  position: fixed;
-  /* Anchored just left of the header's Session log download button.
-     Right-edge offset = header padding-right 28px + Session log width 111px
-     + 8px gap = 147px; 10% ≈ right:147px on 1440–1680 viewports. */
-  top: 12px;
-  right: 10%;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .recallInline:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
 }
+.recallInline:active { transform: translateY(0); }
 
-/* DSH Desktop: use the frame's overlay safe-area token so the button never
-   sits under the macOS drag row or the Windows native caption strip. Web
-   keeps the original 12px because the token is absent there. */
-:global(html[data-platform='darwin']) .recallInline,
-:global(html[data-windows-titlebar]) .recallInline,
-:global(body.dsh-ui-pet-desktop) .recallInline {
-  top: var(--dsh-frame-overlay-top, 12px);
-}
-
-/* Windows caption controls own the top-right corner; shift the recall button
-   left of them instead of overlapping minimize/maximize/close. */
-:global(html[data-windows-titlebar]) .recallInline {
-  right: max(10%, 168px);
+:global(body[data-ds-dark-theme]) .recallInline {
+  background: rgba(32, 32, 36, 0.55);
+  color: #f1f3f5;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 .pet {

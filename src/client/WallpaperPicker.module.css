@@ -51,7 +51,7 @@
 .panel {
   position: fixed;
   right: 20px;
-  bottom: 184px;
+  bottom: 228px; /* clear the recall toggle (bottom 184 + 36 height + 8 gap) */
   z-index: 9999;
   width: 296px;
   padding: 14px;
